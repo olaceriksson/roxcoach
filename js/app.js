@@ -8,7 +8,7 @@
 
   const blank = () => ({
     step: 0, ready: false,
-    profile: { name: "", age: "", sex: "m", weight: "", background: "some", hyroxBefore: false, health: false },
+    profile: { name: "", age: "", sex: "m", background: "some", hyroxBefore: false, health: false },
     injuries: {}, equipment: ["gym"], tests: {},
     goal: { division: "open", raceDate: "", goalId: "finish", days: [0, 2, 4, 5], minutes: 60 },
     plan: null, log: {}, adjust: {}, xpBonus: 0, challengesDone: {}, maxStreak: 0, seenBadges: [],
@@ -93,10 +93,7 @@
     const bg = [["new", "Ny på träning", "Tränar sällan eller inte alls"], ["some", "Lite vana", "1–2 pass/vecka"], ["regular", "Regelbunden", "3–4 pass/vecka"], ["athlete", "Erfaren", "5+ pass/vecka, tävlat"]];
     return `<h2>Berätta om dig</h2>
       <label>Förnamn<input data-f="profile.name" value="${esc(p.name)}" placeholder="Vad ska jag kalla dig?"></label>
-      <div class="row">
-        <label>Ålder<input type="number" data-f="profile.age" value="${esc(p.age)}" min="14" max="90"></label>
-        <label>Vikt (kg)<input type="number" data-f="profile.weight" value="${esc(p.weight)}"></label>
-      </div>
+      <label>Ålder<input type="number" data-f="profile.age" value="${esc(p.age)}" min="14" max="90" inputmode="numeric"></label>
       <label>Klass (styr vikter i Hyrox)</label>
       <div class="chips">${[["m", "Man"], ["f", "Kvinna"]].map(([v, l]) => `<button class="chip ${p.sex === v ? "on" : ""}" data-a="set" data-k="profile.sex" data-v="${v}">${l}</button>`).join("")}</div>
       <label>Träningsbakgrund</label>
