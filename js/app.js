@@ -280,7 +280,9 @@
     </header>`;
   }
 
-  function gauge(score, big) {
+  const GAUGE_LEVELS = [[0, "Uppvärmning 🐢"], [20, "På gång 🚶"], [40, "I farten 🏃"], [60, "Släd-redo 🛷"], [80, "RACE READY 🔥"]];
+  function gauge(rd, big) {
+    const score = rd.score;
     const a = (score / 100) * 180, r = 80;
     const rad = ((180 - a) * Math.PI) / 180;
     const x = 100 + r * Math.cos(rad), y = 100 - r * Math.sin(rad);
@@ -291,7 +293,31 @@
       <path d="M20 100 A80 80 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="url(#gg)" stroke-width="16" stroke-linecap="round"/>
       <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#fde047"/>
       <text x="100" y="88" text-anchor="middle" class="gnum">${score}</text>
-    </svg><div class="glabel">Race Ready-mätare · <b>${label}</b></div></div>`;
+    </svg><div class="glabel">Race Ready-mätare · <b>${label}</b></div>
+      <button class="link ginfo" data-a="gaugeInfo">${ui.gaugeInfo ? "✕ Stäng förklaringen" : "ⓘ Vad betyder mätaren?"}</button></div>
+      ${ui.gaugeInfo ? gaugeExplain(rd) : ""}`;
+  }
+
+  // Förklaring av Race Ready-mätaren med användarens egna siffror.
+  function gaugeExplain(rd) {
+    const pct = (v) => `${Math.round(v * 100)} %`;
+    const pts = (v) => (Math.round(v * 10) / 10).toLocaleString("sv-SE");
+    const parts = [
+      ["Följsamhet", 35, rd.consistency * rd.progress, `Andel planerade pass du gjort (${pct(rd.consistency)}), räknat på hur långt in i planen du är – så ett enda pass i vecka 1 ger inte full pott.`],
+      ["Planens gång", 25, rd.progress, `Hur långt in i planen du är (${pct(rd.progress)}).`],
+      ["Fysisk nivå", 20, rd.fitness, `Snittnivån från dina tester: nivå 1 = 0 %, nivå 5 = 100 % (du: ${pct(rd.fitness)}).`],
+      ["Nära målet", 20, rd.goalFit, `Hur nära prognosen ligger din måltid – 100 % betyder att prognosen klarar målet (du: ${pct(rd.goalFit)}).`],
+    ];
+    const cur = GAUGE_LEVELS.filter(([min]) => rd.score >= min).pop();
+    return `<div class="card gexplain">
+      <h3>Så räknas din mätare</h3>
+      <p class="tiny muted">Mätaren väger ihop fyra delar till ett värde 0–100. 100 = helt tävlingsredo.</p>
+      ${parts.map(([name, w, v, desc]) => `<div class="gpart"><div class="th"><b>${name}</b><span>${pts(w * v)} / ${w} p</span></div><div class="track"><i style="width:${Math.min(100, v * 100)}%"></i></div><p class="tiny muted">${desc}</p></div>`).join("")}
+      <div class="wkrow"><b>Totalt</b><b>${rd.score} / 100</b></div>
+      <div class="glevels">${GAUGE_LEVELS.map(([min, l], i) => `<span class="${cur && cur[0] === min ? "on" : ""}">${min}${i < GAUGE_LEVELS.length - 1 ? `–${GAUGE_LEVELS[i + 1][0] - 1}` : "+"} ${l}</span>`).join("")}</div>
+      <p class="tiny"><b>Så höjer du den:</b> gör passen i planen (följsamhet + planens gång = 60 % av mätaren) och gör om testerna var 4:e vecka så att fysisk nivå och prognos uppdateras.</p>
+      <p class="tiny muted">Mätaren är tänkt som motivation och visar mest hur väl du följer planen – inte exakt hur snabb du är.</p>
+    </div>`;
   }
 
   function vToday() {
@@ -310,7 +336,7 @@
       <section class="pad">
         <p class="hello">Hej ${esc(state.profile.name || "atlet")}! ${daysLeft != null && daysLeft >= 0 ? `<b>${daysLeft}</b> dagar kvar till start.` : ""}</p>
         <div class="phasepill" style="--c:${E.PHASES[phase].color}">Vecka ${w + 1}/${E.planWeeks(state)} · ${E.PHASES[phase].name}${E.isDeload(state, w) ? " · Lätt vecka" : ""}</div>
-        ${gauge(rd.score)}
+        ${gauge(rd)}
         ${sess ? sessionCard(sess, "Dagens pass") : `<div class="card rest"><h3>Vilodag 😴</h3><p>Återhämtning är träning också. ${next ? `Nästa pass: <b>${fmtDate(next.date)}</b>.` : ""}</p></div>${next ? sessionCard(next, "Nästa pass") : ""}`}
         <div class="card">
           <div class="th"><h3>Veckan</h3><span class="muted">${done}/${target} för veckomål</span></div>
@@ -372,7 +398,7 @@
     const r = realism();
     return `${header()}<section class="pad">
       <h2>Framsteg</h2>
-      ${gauge(rd.score, true)}
+      ${gauge(rd, true)}
       <div class="kpis four">
         <div><small>Pass</small><b>${s.count}</b></div>
         <div><small>Genomfört</small><b>${Math.round(s.adherence * 100)}%</b></div>
@@ -557,6 +583,7 @@
 
   // ---------- Händelser ----------
   const actions = {
+    gaugeInfo() { ui.gaugeInfo = !ui.gaugeInfo; render(); },
     next() {
       if (state.step === 4) { if (blockOnTestErrors()) return; commitTests(); }
       if (state.step === 5) state.plan = E.createPlan(state, state.plan && state.plan.start);

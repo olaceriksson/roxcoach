@@ -1,6 +1,6 @@
 // Service worker: gör att appen startar och fungerar utan nät.
 // Höj VERSION när filerna ändras så att mobilen hämtar den nya versionen.
-const VERSION = "roxcoach-v7";
+const VERSION = "roxcoach-v8";
 const FILES = [
   "./",
   "./index.html",

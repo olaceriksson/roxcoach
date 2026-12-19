@@ -188,3 +188,10 @@ input, select, textarea { font-size: 16px; } /* hindrar iOS från att zooma vid 
 @media (display-mode: standalone) { body { min-height: 100dvh; } }
 .install { border-color: #4c3a8a; }
 .install ol { margin: 6px 0 0; padding-left: 20px; }
+.ginfo { display: block; margin: 6px auto 0; font-size: 13px; color: var(--acc); }
+.gexplain .gpart { margin: 10px 0; }
+.gexplain .gpart .th span { color: var(--muted); font-size: 13px; }
+.gexplain .gpart .track { margin: 6px 0 2px; }
+.glevels { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.glevels span { font-size: 12px; background: var(--card2); border: 1px solid var(--line); border-radius: 99px; padding: 4px 9px; color: var(--muted); }
+.glevels span.on { border-color: var(--acc); color: var(--text); }
