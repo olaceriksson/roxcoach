@@ -195,3 +195,10 @@ input, select, textarea { font-size: 16px; } /* hindrar iOS från att zooma vid 
 .glevels { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .glevels span { font-size: 12px; background: var(--card2); border: 1px solid var(--line); border-radius: 99px; padding: 4px 9px; color: var(--muted); }
 .glevels span.on { border-color: var(--acc); color: var(--text); }
+.item .itxt { flex: 1; min-width: 0; }
+.item.has-help .itxt { cursor: pointer; }
+.qmark { margin-left: 8px; font-size: 13px; color: var(--acc); }
+.help { margin-top: 8px; padding: 10px 12px; background: var(--card2); border-left: 3px solid var(--acc); border-radius: 8px; }
+.help p { font-size: 13.5px; color: #c3ccda; margin: 4px 0; }
+.help b { color: var(--text); }
+.center { text-align: center; }

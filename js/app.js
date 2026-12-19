@@ -491,13 +491,33 @@
         <label class="check"><input type="checkbox" data-a="short" ${adj.short ? "checked" : ""}> ⏱ Ont om tid – kort version (~${Math.round(state.goal.minutes * 0.6)} min)</label>
         <p class="tiny muted">Tryck 🔄 på en övning för att byta den. Lättare/kortare när kroppen säger ifrån ger bonus-XP – smart träning lönar sig!</p>
       </div>` : ""}
-      ${w.blocks.map((b) => `<div class="card block"><h3>${b.name}</h3>${b.items.map((i) => `<div class="item">
-          <div><b>${i.name}</b>${i.substituted ? `<span class="tag">ersatt</span>` : ""}<p>${i.dose}</p>${i.note ? `<p class="note">${i.note}</p>` : ""}</div>
+      ${w.blocks.map((b) => `<div class="card block"><h3>${b.name}</h3>${b.items.map((i) => {
+        const open = ui.explain && ui.explain[i.id];
+        const help = itemHelp(i);
+        return `<div class="item ${help ? "has-help" : ""} ${open ? "open" : ""}">
+          <div class="itxt" ${help ? `data-a="explain" data-id="${i.id}"` : ""}>
+            <b>${i.name}</b>${i.substituted ? `<span class="tag">ersatt</span>` : ""}${help ? `<span class="qmark">${open ? "▲" : "ⓘ"}</span>` : ""}
+            <p>${i.dose}</p>${i.note ? `<p class="note">${i.note}</p>` : ""}
+            ${open ? help : ""}
+          </div>
           ${!lg && i.options.length > 1 ? `<button class="swap" data-a="swap" data-id="${i.id}" title="Byt övning">🔄</button>` : ""}
-        </div>`).join("")}</div>`).join("")}
+        </div>`;
+      }).join("")}</div>`).join("")}
+      <p class="tiny muted center">Tryck på ett moment för att se hur det görs.</p>
       ${w.retest && !lg ? `<button class="btn" data-a="retest">Öppna testerna 🧪</button>` : ""}
       ${lg ? `<div class="card done"><h3>${lg.status === "done" ? `✅ Genomfört! +${lg.xp} XP` : "⏭️ Överhoppat"}</h3>${lg.rpe ? `<p>Ansträngning ${lg.rpe}/10 · ${lg.feel || ""}</p>` : ""}${lg.note ? `<p>${esc(lg.note)}</p>` : ""}<button class="btn ghost small" data-a="undo">Ångra</button></div>`
         : ui.completing ? completeForm() : `<div class="navb sticky"><button class="btn ghost" data-a="skip">Hoppa över</button><button class="btn" data-a="complete">Klar! 💪</button></div>`}
+    </div>`;
+  }
+
+  // Förklaring för ett moment: hur övningen görs + begrepp som förekommer i texten.
+  function itemHelp(i) {
+    const how = D.HOW[i.ex] || "";
+    const terms = D.GLOSSARY.filter((g) => g.re.test(i.dose) || (i.note && g.re.test(i.note)));
+    if (!how && !terms.length) return "";
+    return `<div class="help">
+      ${how ? `<p><b>Så gör du:</b> ${how}</p>` : ""}
+      ${terms.map((g) => `<p><b>${g.term}:</b> ${g.text}</p>`).join("")}
     </div>`;
   }
 
@@ -584,6 +604,7 @@
   // ---------- Händelser ----------
   const actions = {
     gaugeInfo() { ui.gaugeInfo = !ui.gaugeInfo; render(); },
+    explain(el) { ui.explain = ui.explain || {}; ui.explain[el.dataset.id] = !ui.explain[el.dataset.id]; render(); },
     next() {
       if (state.step === 4) { if (blockOnTestErrors()) return; commitTests(); }
       if (state.step === 5) state.plan = E.createPlan(state, state.plan && state.plan.start);
@@ -612,7 +633,7 @@
       ui.tab = "today"; save(); render(); scrollTo(0, 0);
     },
     tab(el) { ui.tab = el.dataset.v; ui.view = null; render(); scrollTo(0, 0); },
-    open(el) { ui.view = "workout"; ui.date = el.dataset.date; ui.completing = false; render(); scrollTo(0, 0); },
+    open(el) { ui.view = "workout"; ui.date = el.dataset.date; ui.completing = false; ui.explain = {}; render(); scrollTo(0, 0); },
     close() { ui.view = null; render(); },
     intensity(el) { const a = (state.adjust[ui.date] = state.adjust[ui.date] || {}); a.intensity = Number(el.dataset.v); save(); render(); },
     short(el) { const a = (state.adjust[ui.date] = state.adjust[ui.date] || {}); a.short = el.checked; save(); render(); },
