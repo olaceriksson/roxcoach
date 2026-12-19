@@ -24,37 +24,37 @@ window.RoxData = (function () {
   // Gränser för nivå 5,4,3,2 (annars nivå 1). womenAdj justerar gränser för kvinnor.
   const TESTS = [
     {
-      id: "run1k", name: "1 km löpning på tid", category: "run", unit: "tid", better: "lower",
+      id: "run1k", range: [150, 1200], name: "1 km löpning på tid", category: "run", unit: "tid", better: "lower",
       how: "Värm upp 10 min. Spring 1 km så fort du kan i jämn fart (bana, löpband 1% lutning eller plan väg). Ange tiden.",
       thresholds: [210, 240, 275, 320], womenAdj: 30, avoid: ["foot", "knee"],
     },
     {
-      id: "row1k", name: "1000 m rodd", category: "engine", unit: "tid", better: "lower",
+      id: "row1k", range: [160, 900], name: "1000 m rodd", category: "engine", unit: "tid", better: "lower",
       how: "Damper 5–6. Ro 1000 m maximalt men jämnt. Ange tiden från skärmen.",
       thresholds: [210, 225, 245, 270], womenAdj: 25, needs: "row", avoid: ["back"],
     },
     {
-      id: "wallballs", name: "Wall balls – max reps på 2 min", category: "strength", unit: "reps", better: "higher",
+      id: "wallballs", range: [0, 150], name: "Wall balls – max reps på 2 min", category: "strength", unit: "reps", better: "higher",
       how: "6 kg (män) / 4 kg (kvinnor) mot mål på 3 m / 2,7 m. Full knäböj under parallellt. Räkna godkända reps på 2 minuter.",
       thresholds: [50, 40, 30, 20], womenAdj: -4, needs: "wallball", avoid: ["knee", "shoulder"],
     },
     {
-      id: "burpees", name: "Burpees – max reps på 3 min", category: "engine", unit: "reps", better: "higher",
+      id: "burpees", range: [0, 150], name: "Burpees – max reps på 3 min", category: "engine", unit: "reps", better: "higher",
       how: "Bröstet i golvet, hoppa upp med armarna över huvudet. Räkna reps på 3 minuter.",
       thresholds: [55, 45, 35, 25], womenAdj: -5, avoid: ["wrist", "shoulder"],
     },
     {
-      id: "lunges", name: "Utfallssteg – max reps på 1 min", category: "strength", unit: "reps", better: "higher",
+      id: "lunges", range: [0, 150], name: "Utfallssteg – max reps på 1 min", category: "strength", unit: "reps", better: "higher",
       how: "Gående utfall med kroppsvikt, bakre knät nuddar golvet lätt. Varje ben räknas som en rep.",
       thresholds: [40, 32, 25, 18], womenAdj: -3, avoid: ["knee", "hip"],
     },
     {
-      id: "hang", name: "Häng i stång – max tid", category: "grip", unit: "sek", better: "higher",
+      id: "hang", range: [0, 600], name: "Häng i stång – max tid", category: "grip", unit: "sek", better: "higher",
       how: "Häng med raka armar i en räckstång. Mät tiden tills du släpper. (Simulerar greppet i farmers carry och sled pull.)",
       thresholds: [90, 70, 50, 30], womenAdj: -15, avoid: ["shoulder", "wrist"],
     },
     {
-      id: "plank", name: "Planka – max tid", category: "core", unit: "sek", better: "higher",
+      id: "plank", range: [0, 1800], name: "Planka – max tid", category: "core", unit: "sek", better: "higher",
       how: "Underarmsplanka med rak kropp. Avbryt när höften sjunker.",
       thresholds: [180, 120, 90, 60], womenAdj: 0, avoid: ["back", "shoulder"],
     },

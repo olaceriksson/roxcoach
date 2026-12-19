@@ -140,13 +140,16 @@
         const st = testAdvice(t);
         const last = E.latestTest(state, t.id);
         const cur = ui.testDraft[t.id] != null ? ui.testDraft[t.id] : "";
-        const lvl = cur !== "" ? E.testLevel(t, t.unit === "tid" ? E.parseTime(cur) : Number(cur), sex) : null;
+        const tv = E.testValue(t, cur);
+        const lvl = tv.value != null ? E.testLevel(t, tv.value, sex) : null;
+        const hint = tv.error ? `<p class="warn">⚠️ ${tv.error}</p>` : tv.value != null && t.unit === "tid" ? `<p class="muted tiny">Tolkas som <b>${E.fmtTime(tv.value)}</b> min</p>` : "";
         return `<div class="test ${st ? "dim" : ""}">
           <div class="th"><b>${D.CATEGORIES[t.category].icon} ${t.name}</b>${lvl ? `<span class="lvl l${lvl}">Nivå ${lvl}</span>` : ""}</div>
           <p>${t.how}</p>
           ${st ? `<p class="warn">${st}</p>` : ""}
           ${last ? `<p class="muted">Senast: <b>${fmtVal(t, last.value)}</b> (${fmtDate(last.date)})</p>` : ""}
-          <input data-test="${t.id}" value="${esc(cur)}" placeholder="${t.unit === "tid" ? "mm:ss, t.ex. 4:35" : t.unit === "sek" ? "sekunder" : "antal reps"}" inputmode="${t.unit === "tid" ? "text" : "numeric"}">
+          <input data-test="${t.id}" value="${esc(cur)}" placeholder="${t.unit === "tid" ? "min:sek, t.ex. 4:35" : t.unit === "sek" ? "sekunder" : "antal reps"}" inputmode="${t.unit === "tid" ? "decimal" : "numeric"}">
+          ${hint}
         </div>`;
       }).join("")}
       ${isRetest ? `<div class="navb"><button class="btn ghost" data-a="closeTests">Avbryt</button><button class="btn" data-a="saveTests">Spara resultat</button></div>` : nav("Spara & fortsätt")}`;
@@ -161,13 +164,26 @@
   }
   const fmtVal = (t, v) => (t.unit === "tid" ? E.fmtTime(v) : `${v} ${t.unit}`);
 
+  // Stoppa sparning om något fält är felaktigt ifyllt, så att inget orimligt sparas.
+  function testInputErrors() {
+    return D.TESTS.filter((t) => E.testValue(t, ui.testDraft[t.id]).error);
+  }
+  function blockOnTestErrors() {
+    const bad = testInputErrors();
+    if (!bad.length) return false;
+    render();
+    toast(`Kolla ${bad.map((t) => t.name.split(" –")[0]).join(", ")} – värdet verkar fel.`);
+    return true;
+  }
+
   function commitTests() {
     let n = 0;
     for (const t of D.TESTS) {
       const raw = ui.testDraft[t.id];
       if (raw == null || raw === "") continue;
-      const v = t.unit === "tid" ? E.parseTime(raw) : Number(raw);
-      if (!v || isNaN(v)) continue;
+      const tv = E.testValue(t, raw);
+      if (tv.value == null) continue;
+      const v = tv.value;
       state.tests[t.id] = state.tests[t.id] || [];
       state.tests[t.id].push({ date: E.today(), value: v });
       n++;
@@ -542,7 +558,7 @@
   // ---------- Händelser ----------
   const actions = {
     next() {
-      if (state.step === 4) commitTests();
+      if (state.step === 4) { if (blockOnTestErrors()) return; commitTests(); }
       if (state.step === 5) state.plan = E.createPlan(state, state.plan && state.plan.start);
       state.step = ui.editing && (state.step === 2 || state.step === 3) ? 6 : state.step + 1; save(); render(); scrollTo(0, 0);
     },
@@ -617,6 +633,7 @@
     retest() { ui.testMode = true; ui.testDraft = {}; render(); scrollTo(0, 0); },
     closeTests() { ui.testMode = false; render(); },
     saveTests() {
+      if (blockOnTestErrors()) return;
       const prev = E.totalXp(state);
       const n = commitTests();
       ui.testMode = false;

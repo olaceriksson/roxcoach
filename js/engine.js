@@ -19,10 +19,15 @@ window.RoxEngine = (function () {
     return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
   };
   const fmtPace = (secPerKm) => `${fmtTime(secPerKm)}/km`;
+  // Tolkar en tid som sekunder. "4:35", "4.35", "4,35" och "4 35" = 4 min 35 s.
+  // En ensam siffra upp till 30 tolkas som minuter ("3" = 3:00), större som sekunder ("275" = 4:35).
   const parseTime = (str) => {
-    if (str == null || str === "") return null;
-    const parts = String(str).trim().split(":").map(Number);
-    if (parts.some(isNaN)) return null;
+    if (str == null) return null;
+    const t = String(str).trim().replace(/[.,\s]+/g, ":");
+    if (!/^\d+(:\d{1,2}){0,2}$/.test(t)) return null;
+    const parts = t.split(":").map(Number);
+    if (parts.length === 1) return parts[0] <= 30 ? parts[0] * 60 : parts[0];
+    if (parts.slice(1).some((p) => p >= 60)) return null;
     return parts.reduce((acc, p) => acc * 60 + p, 0);
   };
 
@@ -39,12 +44,29 @@ window.RoxEngine = (function () {
 
   const BACKGROUND_LEVEL = { new: 1.5, some: 2.3, regular: 3, athlete: 3.8 };
 
-  function latestTest(state, id) {
+  // Tolka och kontrollera ett inmatat testresultat. Returnerar {value} eller {error}.
+  function testValue(test, raw) {
+    if (raw == null || String(raw).trim() === "") return { empty: true };
+    const v = test.unit === "tid" ? parseTime(raw) : Number(String(raw).trim().replace(",", "."));
+    if (v == null || isNaN(v) || v < 0) return { error: test.unit === "tid" ? "Skriv tiden som mm:ss, t.ex. 4:35" : "Skriv ett tal" };
+    if (test.range && (v < test.range[0] || v > test.range[1])) {
+      const f = (x) => (test.unit === "tid" ? fmtTime(x) : x);
+      return { error: `Verkar orimligt – förväntat ${f(test.range[0])}–${f(test.range[1])}${test.unit === "tid" ? " min" : ` ${test.unit}`}` };
+    }
+    return { value: test.unit === "tid" ? v : Math.round(v) };
+  }
+  // Orimliga värden (t.ex. sparade före rättningen av tidstolkningen) ignoreras.
+  function validTests(state, id) {
+    const t = D.TESTS.find((x) => x.id === id);
     const arr = (state.tests && state.tests[id]) || [];
+    return t && t.range ? arr.filter((r) => r.value >= t.range[0] && r.value <= t.range[1]) : arr;
+  }
+  function latestTest(state, id) {
+    const arr = validTests(state, id);
     return arr.length ? arr[arr.length - 1] : null;
   }
   function firstTest(state, id) {
-    const arr = (state.tests && state.tests[id]) || [];
+    const arr = validTests(state, id);
     return arr.length ? arr[0] : null;
   }
 
@@ -565,7 +587,7 @@ window.RoxEngine = (function () {
   function improvements(state) {
     const out = [];
     for (const t of D.TESTS) {
-      const arr = (state.tests || {})[t.id] || [];
+      const arr = validTests(state, t.id);
       if (arr.length < 2) continue;
       const first = arr[0].value, last = arr[arr.length - 1].value;
       const better = t.better === "lower" ? last < first : last > first;
@@ -585,7 +607,7 @@ window.RoxEngine = (function () {
     const st = weekStreak(state);
     if (st >= 3 || (state.maxStreak || 0) >= 3) has.add("streak3");
     if (st >= 8 || (state.maxStreak || 0) >= 8) has.add("streak8");
-    const testsDone = D.TESTS.filter((t) => (state.tests[t.id] || []).length).length;
+    const testsDone = D.TESTS.filter((t) => validTests(state, t.id).length).length;
     if (testsDone >= 5) has.add("tested");
     if (improvements(state).some((i) => i.better)) has.add("pr");
     if (logs.some((e) => e.status === "done" && e.type === "simulation")) has.add("sim");
@@ -613,7 +635,7 @@ window.RoxEngine = (function () {
   }
 
   return {
-    iso, parseISO, addDays, mondayOf, weekdayIdx, today, fmtTime, fmtPace, parseTime,
+    iso, parseISO, addDays, mondayOf, weekdayIdx, today, fmtTime, fmtPace, parseTime, testValue, validTests,
     testLevel, categoryLevels, overallLevel, latestTest, paces, predictFinish,
     injurySeverity, options, exerciseStatus, hasEquip,
     PHASES, phaseOf, isDeload, simWeeks, createPlan, planWeeks, weekIndexOf, weekSessions, sessionOn,
